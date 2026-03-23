@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { badgeClasses, Box, Button, Link, paperClasses, Popover, Stack } from '@mui/material';
 import { notifications as notificationsData } from 'data/notifications';
 import dayjs from 'dayjs';
@@ -17,10 +17,6 @@ interface NotificationMenuProps {
 }
 
 const NotificationMenu = ({ type = 'default' }: NotificationMenuProps) => {
-  const [notifications, setNotifications] = useState<DatewiseNotification>({
-    today: [],
-    older: [],
-  });
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
 
   const {
@@ -35,8 +31,14 @@ const NotificationMenu = ({ type = 'default' }: NotificationMenuProps) => {
     setAnchorEl(null);
   };
 
-  useEffect(() => {
-    const datewiseNotification = notificationsData.reduce(
+  /**
+   * ⚡ Bolt Performance Optimization:
+   * Replaced `useEffect` + `useState` derived state calculation with `useMemo`.
+   * This removes an unnecessary extra render cycle whenever `notificationsData` changes,
+   * avoiding layout shifts and reducing CPU overhead during component mounting/updating.
+   */
+  const notifications = useMemo(() => {
+    return notificationsData.reduce(
       (acc: DatewiseNotification, val) => {
         if (dayjs().diff(dayjs(val.createdAt), 'days') === 0) {
           acc.today.push(val);
@@ -50,8 +52,6 @@ const NotificationMenu = ({ type = 'default' }: NotificationMenuProps) => {
         older: [],
       },
     );
-
-    setNotifications(datewiseNotification);
   }, [notificationsData]);
 
   return (
