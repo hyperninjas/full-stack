@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useMemo } from 'react';
 import TabPanel from '@mui/lab/TabPanel';
 import { Button, Divider, dividerClasses, listItemClasses } from '@mui/material';
 import dayjs from 'dayjs';
@@ -11,13 +11,14 @@ interface NotificationTabPanelProps {
 }
 
 const NotificationTabPanel = ({ value, notificationsData }: NotificationTabPanelProps) => {
-  const [notifications, setNotifications] = useState<DatewiseNotification>({
-    today: [],
-    older: [],
-  });
-
-  useEffect(() => {
-    const datewiseNotification = notificationsData.reduce(
+  /**
+   * ⚡ Bolt Performance Optimization:
+   * Replaced `useEffect` + `useState` derived state calculation with `useMemo`.
+   * This removes an unnecessary extra render cycle whenever `notificationsData` changes,
+   * avoiding layout shifts and reducing CPU overhead during component mounting/updating.
+   */
+  const notifications = useMemo(() => {
+    return notificationsData.reduce(
       (acc: DatewiseNotification, val) => {
         if (dayjs().diff(dayjs(val.createdAt), 'days') === 0) {
           acc.today.push(val);
@@ -31,8 +32,6 @@ const NotificationTabPanel = ({ value, notificationsData }: NotificationTabPanel
         older: [],
       },
     );
-
-    setNotifications(datewiseNotification);
   }, [notificationsData]);
 
   return (
