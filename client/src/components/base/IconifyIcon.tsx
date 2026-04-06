@@ -33,18 +33,37 @@ const iconSets: Record<string, IconifyJSON> = {
   "mdi-light": mdiLightIcons,
 };
 
+// ⚡ Bolt Performance Optimization:
+// Cache the resolved icon data using a Map to avoid prototype pollution risks
+// and to cache negative lookups (when data is undefined) as well.
+// Although getIconData internally uses O(1) lookups, caching the result at the top level
+// saves redundant split operations and multiple set iterations on every render.
+const iconCache = new Map<string, any>();
+
 const iconData = (icon: string) => {
+  if (iconCache.has(icon)) return iconCache.get(icon);
+
   const [prefix, name] = icon.includes(":") ? icon.split(":") : ["", icon];
 
   if (prefix && iconSets[prefix]) {
     const data = getIconData(iconSets[prefix], name);
-    if (data) return data;
+    if (data) {
+      iconCache.set(icon, data);
+      return data;
+    }
   }
 
   for (const [_, icons] of Object.entries(iconSets)) {
     const data = getIconData(icons, name);
-    if (data) return data;
+    if (data) {
+      iconCache.set(icon, data);
+      return data;
+    }
   }
+
+  // Cache negative result
+  iconCache.set(icon, undefined);
+  return undefined;
 };
 
 const IconifyIcon = ({
