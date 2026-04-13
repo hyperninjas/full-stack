@@ -33,18 +33,33 @@ const iconSets: Record<string, IconifyJSON> = {
   "mdi-light": mdiLightIcons,
 };
 
+// ⚡ Bolt Optimization: Cache icon data lookups to prevent redundant O(N) searches across 11 icon sets on every render.
+const iconCache: Record<string, ReturnType<typeof getIconData> | null> = {};
+
 const iconData = (icon: string) => {
+  if (iconCache[icon] !== undefined) return iconCache[icon];
+
   const [prefix, name] = icon.includes(":") ? icon.split(":") : ["", icon];
 
   if (prefix && iconSets[prefix]) {
     const data = getIconData(iconSets[prefix], name);
-    if (data) return data;
+    if (data) {
+      iconCache[icon] = data;
+      return data;
+    }
   }
 
   for (const [_, icons] of Object.entries(iconSets)) {
     const data = getIconData(icons, name);
-    if (data) return data;
+    if (data) {
+      iconCache[icon] = data;
+      return data;
+    }
   }
+
+  // Cache negative results too so we don't repeat the loop for missing icons
+  iconCache[icon] = null;
+  return null;
 };
 
 const IconifyIcon = ({
