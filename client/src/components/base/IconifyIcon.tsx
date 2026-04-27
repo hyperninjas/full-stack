@@ -33,18 +33,35 @@ const iconSets: Record<string, IconifyJSON> = {
   "mdi-light": mdiLightIcons,
 };
 
+// ⚡ Bolt: Cache icon lookups to avoid O(N) loop on every render
+const iconCache = new Map<string, any>();
+
 const iconData = (icon: string) => {
+  if (iconCache.has(icon)) return iconCache.get(icon);
+
   const [prefix, name] = icon.includes(":") ? icon.split(":") : ["", icon];
 
+  let foundData = undefined;
+
   if (prefix && iconSets[prefix]) {
-    const data = getIconData(iconSets[prefix], name);
-    if (data) return data;
+    foundData = getIconData(iconSets[prefix], name);
   }
 
-  for (const [_, icons] of Object.entries(iconSets)) {
-    const data = getIconData(icons, name);
-    if (data) return data;
+  if (!foundData) {
+    for (const [_, icons] of Object.entries(iconSets)) {
+      const data = getIconData(icons, name);
+      if (data) {
+        foundData = data;
+        break;
+      }
+    }
   }
+
+  if (foundData) {
+    iconCache.set(icon, foundData);
+  }
+
+  return foundData;
 };
 
 const IconifyIcon = ({
