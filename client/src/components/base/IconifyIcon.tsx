@@ -33,18 +33,33 @@ const iconSets: Record<string, IconifyJSON> = {
   "mdi-light": mdiLightIcons,
 };
 
+const iconCache = new Map<string, any>();
+
 const iconData = (icon: string) => {
+  if (iconCache.has(icon)) {
+    return iconCache.get(icon);
+  }
+
   const [prefix, name] = icon.includes(":") ? icon.split(":") : ["", icon];
 
+  let data;
   if (prefix && iconSets[prefix]) {
-    const data = getIconData(iconSets[prefix], name);
-    if (data) return data;
+    data = getIconData(iconSets[prefix], name);
   }
 
-  for (const [_, icons] of Object.entries(iconSets)) {
-    const data = getIconData(icons, name);
-    if (data) return data;
+  if (!data) {
+    for (const [_, icons] of Object.entries(iconSets)) {
+      const foundData = getIconData(icons, name);
+      if (foundData) {
+        data = foundData;
+        break;
+      }
+    }
   }
+
+  iconCache.set(icon, data);
+
+  return data;
 };
 
 const IconifyIcon = ({
