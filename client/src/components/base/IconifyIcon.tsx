@@ -33,17 +33,31 @@ const iconSets: Record<string, IconifyJSON> = {
   "mdi-light": mdiLightIcons,
 };
 
+// Cache to store resolved icon data and prevent redundant lookups
+// This avoids O(N) iteration over multiple icon sets for prefix-less icons on every render
+const iconDataCache = new Map<string, any>();
+
 const iconData = (icon: string) => {
+  if (iconDataCache.has(icon)) {
+    return iconDataCache.get(icon);
+  }
+
   const [prefix, name] = icon.includes(":") ? icon.split(":") : ["", icon];
 
   if (prefix && iconSets[prefix]) {
     const data = getIconData(iconSets[prefix], name);
-    if (data) return data;
+    if (data) {
+      iconDataCache.set(icon, data);
+      return data;
+    }
   }
 
   for (const [_, icons] of Object.entries(iconSets)) {
     const data = getIconData(icons, name);
-    if (data) return data;
+    if (data) {
+      iconDataCache.set(icon, data);
+      return data;
+    }
   }
 };
 
