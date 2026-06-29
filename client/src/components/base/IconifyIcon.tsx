@@ -33,18 +33,37 @@ const iconSets: Record<string, IconifyJSON> = {
   "mdi-light": mdiLightIcons,
 };
 
+// ⚡ Bolt: Cache icon lookups to prevent O(N) array iteration on every render,
+// especially for prefix-less or missing icons.
+const iconCache = new Map<string, ReturnType<typeof getIconData>>();
+
 const iconData = (icon: string) => {
+  if (iconCache.has(icon)) {
+    return iconCache.get(icon);
+  }
+
   const [prefix, name] = icon.includes(":") ? icon.split(":") : ["", icon];
 
   if (prefix && iconSets[prefix]) {
     const data = getIconData(iconSets[prefix], name);
-    if (data) return data;
+    if (data) {
+      iconCache.set(icon, data);
+      return data;
+    }
   }
 
   for (const [_, icons] of Object.entries(iconSets)) {
     const data = getIconData(icons, name);
-    if (data) return data;
+    if (data) {
+      iconCache.set(icon, data);
+      return data;
+    }
   }
+
+  // ⚡ Bolt: Store missing items as `null` (not undefined)
+  // to satisfy the `ExtendedIconifyIcon | null` constraint in Next.js build.
+  iconCache.set(icon, null);
+  return null;
 };
 
 const IconifyIcon = ({
